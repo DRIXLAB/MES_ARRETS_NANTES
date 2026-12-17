@@ -2,8 +2,6 @@
 
 Tableau de bord **temps réel** des prochains passages aux arrêts du réseau de transport en commun de Nantes (TAN / Naolib). On choisit ses arrêts, et la page affiche en continu les prochains passages, sans compte ni installation.
 
-*Imaginé à Nantes par DrixLab - Développé par Claude dans les nuages*
-
 > Projet indépendant, **non affilié** à Naolib, à la TAN ni à Nantes Métropole. Les noms de réseau et d'arrêts appartiennent à leurs propriétaires respectifs.
 
 ![Aperçu du tableau de bord : horloge et calendrier, boutons « Info trafic » et « Configurer », puis trois arrêts avec leurs prochains passages, un retard et un passage supprimé](docs/apercu.png)
@@ -125,3 +123,7 @@ Si la forme des données sauvegardées change, incrémenter `CONFIG.STORAGE_KEY`
 ### Glisser-déposer
 
 `TransportManager.setupDragAndDrop()` ne déclenche le déplacement que depuis la poignée `.drag-handle` (un `mousedown` hors de la poignée met `draggable="false"` sur la carte), pour ne pas gêner les filtres et le bouton de suppression. La souris utilise l'API HTML5 de glisser-déposer ; le tactile utilise `touchstart/move/end` sur la poignée avec `elementFromPoint` (la poignée a `touch-action: none` pour éviter le défilement ; `touchcancel` rend la carte à son état normal). Au clavier, les flèches sur la poignée appellent `moveStop()`. Tout aboutit à `AppState.selectedStops` réordonné puis sauvegardé.
+
+---
+
+Imaginé à Nantes par DrixLab - Développé par Claude dans les nuages
