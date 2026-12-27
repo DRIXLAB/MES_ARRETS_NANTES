@@ -249,6 +249,25 @@
             gap: var(--spacing);
         }
 
+        /* Collé en bas de l'écran quand le contenu est court */
+        .page-footer {
+            margin-top: auto;
+            padding-top: calc(var(--spacing) * 1.5);
+            font-size: 0.8em;
+            text-align: center;
+        }
+
+        .page-footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .page-footer a:hover,
+        .page-footer a:focus-visible {
+            color: var(--accent-color);
+            text-decoration: underline;
+        }
+
         /* Panneau de sélection des arrêts (affiché par le bouton « Configurer ») */
         .config-section {
             background: var(--widget-bg);
@@ -1377,7 +1396,11 @@
         <section id="transportGrid" class="transport-grid"></section>
     </main>
 
-    <!-- Info trafic : chargé uniquement à la demande (bouton « Info trafic » ou « Actualiser ») -->
+    <footer class="page-footer">
+        <a href="https://github.com/DRIXLAB/MES_ARRETS_NANTES" target="_blank" rel="noopener noreferrer">Imaginé à Nantes par DrixLab - Développé par Claude dans les nuages</a>
+    </footer>
+
+    <!-- Info trafic : chargée automatiquement toutes les 10 min, ou à la demande (« Actualiser ») -->
     <dialog class="traffic-dialog" id="trafficDialog" aria-labelledby="trafficTitle">
         <div class="traffic-head">
             <div class="traffic-title-row">
@@ -2066,6 +2089,9 @@
             // Renvoie le texte de la réponse, ou null si l'API répond 429 ; lève une erreur sinon.
             async postSiri(body, loadingLabel) {
                 this.fetchInProgress = true;
+                // Enregistrée dès l'envoi : recharger la page pendant la requête n'en relance pas une aussitôt
+                this.lastFetchTime = Date.now();
+                StorageManager.save();
                 const btn = document.getElementById('refreshBtn');
                 const label = document.getElementById('refreshLabel');
                 if (btn) { btn.classList.remove('ready'); btn.classList.add('fetching'); btn.disabled = true; }
@@ -2084,6 +2110,7 @@
                 } finally {
                     this.lastFetchTime = Date.now();
                     this.fetchInProgress = false;
+                    StorageManager.save();   // y compris après une erreur ou un 429
                     if (btn) btn.classList.remove('fetching');
                 }
             }
@@ -2103,8 +2130,6 @@
                     this.trafficFetching = false;
                 }
 
-                // lastFetchTime a changé : à sauvegarder pour respecter le délai après un rechargement
-                StorageManager.save();
                 this.refreshDisplays();
                 this.startCountdown();
             }
