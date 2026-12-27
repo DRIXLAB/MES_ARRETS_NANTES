@@ -293,6 +293,22 @@
             font-family: inherit;
         }
 
+        /* Nombre de perturbations en cours sur les lignes des arrêts choisis */
+        .traffic-count {
+            min-width: 1.6em;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: var(--warning-color);
+            color: #0f0f23;
+            font-size: 0.9em;
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        .traffic-count.hidden {
+            display: none;
+        }
+
         .config-button:hover,
         .traffic-button:hover {
             transform: translateY(-2px);
@@ -306,7 +322,7 @@
             background: rgba(255, 180, 84, 0.2);
         }
 
-        /* Fenêtre d'info trafic (SIRI Situation Exchange, chargé au clic) */
+        /* Fenêtre d'info trafic (SIRI Situation Exchange) */
         .traffic-dialog {
             width: calc(100% - 32px);
             max-width: 760px;
@@ -1324,6 +1340,7 @@
         <div class="toolbar">
             <button class="traffic-button" id="trafficBtn" type="button" aria-haspopup="dialog" aria-controls="trafficDialog">
                 <i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Info trafic
+                <span class="traffic-count hidden" id="trafficCount"></span>
             </button>
             <button class="config-button" id="toggleConfig" type="button" aria-expanded="false" aria-controls="stopSelector">
                 <i class="fas fa-chevron-down" aria-hidden="true"></i> Configurer
@@ -1429,6 +1446,7 @@
                 DISPLAY: 1000
             },
             FETCH_COOLDOWN_S: 30,      // limite de l'API : 1 requête / 30 s pour tous les arrêts
+            TRAFFIC_REFRESH_MS: 10 * 60 * 1000, // info trafic automatique : un créneau de 30 s toutes les 10 min
             MIN_MANUAL_RETRY_MS: 5000, // délai minimal avant un réessai manuel après une erreur
             SEARCH_DEBOUNCE_MS: 120,   // délai de saisie avant de filtrer la liste d'arrêts
             MAX_ROWS: 10,              // passages affichés par arrêt
@@ -1843,6 +1861,8 @@
                 this.traffic = null;             // TrafficManager (branché par DashboardApp)
                 this.trafficPending = false;
                 this.trafficFetching = false;
+                this.trafficAttemptAt = 0;       // dernier chargement tenté, réussi ou non
+                this.stopsLoadedAt = 0;          // derniers passages reçus depuis l'ouverture de la page
                 this.countdownInterval = null;
                 this.displayInterval = null;
                 this.openFilterStop = null;      // arrêt dont le panneau de filtres est ouvert
@@ -1865,6 +1885,7 @@
             }
 
             updateTransportWidgets() {
+                this.traffic?.updateCount();   // dépend des arrêts choisis
                 const container = document.getElementById('transportGrid');
                 if (!container) return;
 
@@ -2009,13 +2030,24 @@
                 return Math.max(0, CONFIG.FETCH_COOLDOWN_S - elapsed);
             }
 
-            // Requête du créneau, appelée par le décompte : l'info trafic demandée passe avant les
-            // passages, qui attendent le créneau suivant. Jamais plus d'une requête par créneau.
+            // Requête du créneau, appelée par le décompte : l'info trafic demandée (ou à recharger) passe
+            // avant les passages, qui attendent le créneau suivant. Jamais plus d'une requête par créneau.
             runScheduledRequest() {
                 if (this.fetchInProgress) return;
                 if (Date.now() - this.lastFetchTime < (CONFIG.FETCH_COOLDOWN_S - 1) * 1000) return;
-                if (this.trafficPending) this.loadTraffic();
+                if (this.trafficPending || this.isTrafficDue()) this.loadTraffic();
                 else this.loadAllStopsData();
+            }
+
+            // Chargement automatique de l'info trafic : à l'ouverture de la page puis toutes les 10 min.
+            // Il ne prend le créneau que si les passages affichés sont complets et viennent d'être reçus :
+            // après une erreur, un retour sur l'onglet ou un ajout d'arrêt, les passages d'abord.
+            isTrafficDue() {
+                const now = Date.now();
+                return now - this.trafficAttemptAt >= CONFIG.TRAFFIC_REFRESH_MS
+                    && now - this.stopsLoadedAt < 2 * CONFIG.FETCH_COOLDOWN_S * 1000
+                    && AppState.selectedStops.every(code => this.cachedByStop[code])
+                    && !this.traffic.isOpen;   // ne pas redessiner la fenêtre pendant la lecture
             }
 
             // Demande l'info trafic pour le prochain créneau (bouton « Info trafic » / « Actualiser »)
@@ -2059,6 +2091,7 @@
             async loadTraffic() {
                 this.trafficPending = false;
                 this.trafficFetching = true;
+                this.trafficAttemptAt = Date.now();
                 try {
                     const text = await this.postSiri(this.traffic.buildRequest(), 'Info trafic...');
                     if (text === null) this.traffic.handleError('Trop de requêtes vers l\'API : réessayez dans 30 secondes.');
@@ -2116,6 +2149,8 @@
                             this.updateFilterOptions(stopCode, data);
                         }
                         this.lastFailed = false;
+                        this.stopsLoadedAt = Date.now();
+                        this.traffic.updateCount();
                         StorageManager.save();
                     }
                 } catch (error) {
@@ -2627,8 +2662,8 @@
         }
 
         // Info trafic (SIRI Situation Exchange) : fenêtre ouverte par le bouton « Info trafic ».
-        // Aucune requête automatique : chaque chargement vient d'un clic et passe par le créneau de
-        // 30 s du TransportManager (requestTraffic), qui envoie la requête et rappelle handleResponse.
+        // C'est le TransportManager qui envoie la requête, dans un créneau de 30 s, puis rappelle
+        // handleResponse : automatiquement (isTrafficDue) ou à la demande (requestTraffic).
         class TrafficManager {
             // Balises gardées dans les descriptions (HTML fourni par l'API) ; les autres sont réduites à leur texte
             static ALLOWED_TAGS = new Set(['P', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI']);
@@ -2647,6 +2682,7 @@
                 this.status = document.getElementById('trafficStatus');
                 this.announcer = document.getElementById('trafficAnnounce');
                 this.refreshButton = document.getElementById('trafficRefresh');
+                this.count = document.getElementById('trafficCount');
 
                 document.getElementById('trafficBtn')?.addEventListener('click', () => this.open());
                 document.getElementById('trafficClose')?.addEventListener('click', () => this.dialog.close());
@@ -2663,11 +2699,15 @@
                 this.dialog?.addEventListener('close', () => this.transport.cancelTraffic());
             }
 
+            get isOpen() {
+                return Boolean(this.dialog?.open);
+            }
+
             open() {
                 if (!this.dialog) return;
                 this.render();
                 if (!this.dialog.open) this.dialog.showModal();
-                // Premier clic : chargement ; ensuite on réaffiche les infos déjà reçues (« Actualiser » pour recharger)
+                // Infos déjà reçues : affichées telles quelles (« Actualiser » pour recharger) ; sinon chargement
                 if (!this.situations) this.request();
                 else this.refreshStatus();
             }
@@ -2702,7 +2742,8 @@
                 }
                 this.fetchedAt = Date.now();
                 this.error = null;
-                if (!this.dialog?.open) return;   // fermée pendant la requête : open() redessinera
+                this.updateCount();
+                if (!this.isOpen) return;   // fermée pendant la requête : open() redessinera
                 this.render();
                 this.announce(`Info trafic chargée : ${this.countsLabel()}.`);
             }
@@ -2869,22 +2910,12 @@
                 };
             }
 
-            render() {
-                if (!this.body) return;
-                this.counts = { current: 0, upcoming: 0 };
-                if (!this.situations) {
-                    this.body.innerHTML = '<p class="traffic-empty">Les perturbations du réseau s\'afficheront ici.</p>';
-                    return;
-                }
-                const mine = this.scope === 'mine';
+            // Perturbations en cours et à venir, groupées par clé (voir describeGroup)
+            collect(mine) {
                 const ctx = this.myContext();
-                if (mine && AppState.selectedStops.length === 0) {
-                    this.body.innerHTML = '<p class="traffic-empty">Aucun arrêt sélectionné : ajoutez des arrêts avec « Configurer », ou affichez tout le réseau.</p>';
-                    return;
-                }
-
+                const counts = { current: 0, upcoming: 0 };
                 const now = Date.now();
-                const groups = new Map();   // clé (voir describeGroup) -> perturbations
+                const groups = new Map();
                 for (const situation of this.situations) {
                     const timing = this.timing(situation, now);
                     if (!timing) continue;   // terminée, même si l'API la publie encore
@@ -2904,8 +2935,35 @@
                         if (!groups.has(key)) groups.set(key, []);
                         groups.get(key).push({ situation, ...timing });
                     }
-                    this.counts[timing.state]++;
+                    counts[timing.state]++;
                 }
+                return { ctx, counts, groups };
+            }
+
+            // Pastille du bouton « Info trafic » : perturbations en cours sur « mes lignes »
+            updateCount() {
+                if (!this.count) return;
+                const current = this.situations ? this.collect(true).counts.current : 0;
+                this.count.classList.toggle('hidden', current === 0);
+                this.count.innerHTML = current === 0 ? ''
+                    : `${current}<span class="sr-only"> en cours sur vos lignes</span>`;
+            }
+
+            render() {
+                if (!this.body) return;
+                this.counts = { current: 0, upcoming: 0 };
+                if (!this.situations) {
+                    this.body.innerHTML = '<p class="traffic-empty">Les perturbations du réseau s\'afficheront ici.</p>';
+                    return;
+                }
+                const mine = this.scope === 'mine';
+                if (mine && AppState.selectedStops.length === 0) {
+                    this.body.innerHTML = '<p class="traffic-empty">Aucun arrêt sélectionné : ajoutez des arrêts avec « Configurer », ou affichez tout le réseau.</p>';
+                    return;
+                }
+
+                const { ctx, counts, groups } = this.collect(mine);
+                this.counts = counts;
 
                 // Ordre : sans ligne ni arrêt, puis arrêts (par nom), puis lignes (ordre du réseau)
                 const sections = [...groups].map(([key, items]) => ({ ...this.describeGroup(key), items }));
@@ -2947,7 +3005,7 @@
 
             // Ligne d'état et bouton « Actualiser » (appelé chaque seconde par refreshDisplays)
             refreshStatus() {
-                if (!this.dialog?.open || !this.status) return;
+                if (!this.isOpen || !this.status) return;
                 const { trafficPending, trafficFetching, fetchInProgress } = this.transport;
                 let text;
                 let isError = false;
