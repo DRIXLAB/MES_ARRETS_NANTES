@@ -31,6 +31,7 @@
             --widget-hover: rgba(255, 255, 255, 0.1);
             --accent-color: #00f5ff;
             --accent-secondary: #ff6b6b;
+            --warning-color: #ffb454;
             --text-color: #ffffff;
             --text-secondary: rgba(255, 255, 255, 0.7);
             --border-color: rgba(255, 255, 255, 0.1);
@@ -257,60 +258,55 @@
             box-shadow: var(--glass-shadow);
         }
 
-        /* Barre d'outils : bouton « Configurer » à côté du décompte d'actualisation */
+        /* Barre d'outils : « Info trafic » et « Configurer » à côté du décompte d'actualisation */
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             justify-content: flex-end;
             align-items: center;
             gap: 10px;
+        }
+
+        .config-button,
+        .traffic-button {
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.85em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .config-button {
             background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
             color: #0f0f23;
             border: none;
-            padding: 7px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition);
-            font-size: 0.85em;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .config-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(0, 245, 255, 0.4);
-        }
-
-        /* Info trafic : bouton de la barre d'outils et fenêtre (SIRI Situation Exchange, chargé au clic) */
-        .toolbar {
-            flex-wrap: wrap;
         }
 
         .traffic-button {
             background: rgba(255, 180, 84, 0.1);
             border: 1px solid rgba(255, 180, 84, 0.45);
-            color: #ffb454;
-            padding: 7px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.85em;
+            color: var(--warning-color);
             font-family: inherit;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: var(--transition);
+        }
+
+        .config-button:hover,
+        .traffic-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .config-button:hover {
+            box-shadow: 0 8px 24px rgba(0, 245, 255, 0.4);
         }
 
         .traffic-button:hover {
             background: rgba(255, 180, 84, 0.2);
-            transform: translateY(-2px);
         }
 
+        /* Fenêtre d'info trafic (SIRI Situation Exchange, chargé au clic) */
         .traffic-dialog {
             width: calc(100% - 32px);
             max-width: 760px;
@@ -322,7 +318,6 @@
             border: 1px solid var(--border-color);
             border-radius: var(--border-radius);
             box-shadow: var(--shadow);
-            font-family: inherit;
             line-height: 1.5;
         }
 
@@ -358,7 +353,7 @@
         }
 
         .traffic-title-row h2 i {
-            color: #ffb454;
+            color: var(--warning-color);
         }
 
         .traffic-close {
@@ -409,27 +404,16 @@
             font-weight: 600;
         }
 
+        /* Couleurs et disposition communes : voir .refresh-button */
         .traffic-refresh {
-            background: rgba(0, 245, 255, 0.07);
-            border: 1px solid rgba(0, 245, 255, 0.35);
-            color: var(--accent-color);
             padding: 6px 14px;
-            border-radius: 8px;
-            font-size: 0.85em;
             font-family: inherit;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
         .traffic-refresh:disabled {
             opacity: 0.5;
             cursor: default;
-        }
-
-        .traffic-refresh.fetching i {
-            animation: spin 0.8s linear infinite;
         }
 
         .traffic-status {
@@ -483,7 +467,7 @@
         .traffic-item {
             background: var(--widget-bg);
             border: 1px solid var(--border-color);
-            border-left: 3px solid #ffb454;
+            border-left: 3px solid var(--warning-color);
             border-radius: 8px;
         }
 
@@ -552,7 +536,7 @@
             font-weight: 600;
             font-size: 0.95em;
             background: rgba(255, 180, 84, 0.15);
-            color: #ffb454;
+            color: var(--warning-color);
         }
 
         .traffic-tag.is-upcoming {
@@ -881,17 +865,21 @@
             align-items: center;
         }
 
-        .refresh-button {
+        .refresh-button,
+        .traffic-refresh {
             background: rgba(0, 245, 255, 0.07);
             border: 1px solid rgba(0, 245, 255, 0.35);
             color: var(--accent-color);
-            padding: 7px 16px;
             border-radius: 8px;
-            cursor: default;
             font-size: 0.85em;
             display: flex;
             align-items: center;
             gap: 8px;
+        }
+
+        .refresh-button {
+            padding: 7px 16px;
+            cursor: default;
             transition: var(--transition);
             opacity: 0.6;
         }
@@ -907,7 +895,8 @@
             transform: scale(1.05);
         }
 
-        .refresh-button.fetching i {
+        .refresh-button.fetching i,
+        .traffic-refresh.fetching i {
             animation: spin 0.8s linear infinite;
         }
 
@@ -1192,7 +1181,7 @@
 
         /* Retards, suppressions, états vides */
         .data-table .delay {
-            color: #ffb454;
+            color: var(--warning-color);
             font-size: 0.8em;
             font-weight: 600;
             white-space: nowrap;
@@ -1426,6 +1415,14 @@
             return { name: stop.name, duplicate: NAME_COUNT.get(stop.name) > 1 };
         }
 
+        // Nom d'un arrêt en texte, avec le numéro du lieu s'il a des homonymes
+        function stopLabel(code) {
+            const { name, duplicate } = stopInfo(code);
+            return duplicate ? `${name} (n° ${code})` : name;
+        }
+
+        const SIRI_NS = 'http://www.siri.org.uk/siri';
+
         const CONFIG = {
             REFRESH_INTERVALS: {
                 CLOCK: 1000,
@@ -1583,6 +1580,22 @@
                 } finally {
                     clearTimeout(id);
                 }
+            },
+
+            // Enveloppe SIRI commune aux passages et à l'info trafic
+            siriRequest(timestamp, requests) {
+                return `<?xml version="1.0" encoding="utf-8"?><Siri xmlns="${SIRI_NS}" version="2.0"><ServiceRequest><RequestTimestamp>${timestamp}</RequestTimestamp><RequestorRef>opendata</RequestorRef>${requests}</ServiceRequest></Siri>`;
+            },
+
+            parseSiri(xmlText) {
+                const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+                if (doc.getElementsByTagName('parsererror').length > 0) throw new Error('Réponse SIRI illisible');
+                return doc;
+            },
+
+            // FR_NAOLIB:Line:<code>:LOC -> <code> (même code que dans lines.js)
+            lineCode(lineRef) {
+                return lineRef.trim().replace(/^.*:Line:/, '').replace(/:LOC$/, '');
             },
 
             compareNatural(a, b) {
@@ -1870,7 +1883,7 @@
 
                 container.innerHTML = AppState.selectedStops.map(stopCode => {
                     const { name: stopName, duplicate } = stopInfo(stopCode);
-                    const name = Utils.escapeHtml(duplicate ? `${stopName} (n° ${stopCode})` : stopName);
+                    const name = Utils.escapeHtml(stopLabel(stopCode));
                     const titleHtml = Utils.escapeHtml(stopName) + (duplicate ? ` <small class="stop-suffix">n° ${stopCode}</small>` : '');
                     return `
                         <article class="widget${previous.has(stopCode) ? '' : ' is-new'}" draggable="true" data-stop-code="${stopCode}">
@@ -2001,7 +2014,7 @@
             runScheduledRequest() {
                 if (this.fetchInProgress) return;
                 if (Date.now() - this.lastFetchTime < (CONFIG.FETCH_COOLDOWN_S - 1) * 1000) return;
-                if (this.trafficPending && this.traffic) this.loadTraffic();
+                if (this.trafficPending) this.loadTraffic();
                 else this.loadAllStopsData();
             }
 
@@ -2017,37 +2030,44 @@
                 this.trafficPending = false;
             }
 
-            async loadTraffic() {
-                this.trafficPending = false;
-                this.trafficFetching = true;
+            // Seul endroit qui envoie un POST SIRI : occupe le créneau, note l'heure et gère le bouton.
+            // Renvoie le texte de la réponse, ou null si l'API répond 429 ; lève une erreur sinon.
+            async postSiri(body, loadingLabel) {
                 this.fetchInProgress = true;
                 const btn = document.getElementById('refreshBtn');
                 const label = document.getElementById('refreshLabel');
                 if (btn) { btn.classList.remove('ready'); btn.classList.add('fetching'); btn.disabled = true; }
-                if (label) label.textContent = 'Info trafic...';
-                this.traffic.refreshStatus();
+                if (label) label.textContent = loadingLabel;
+                this.refreshDisplays();
 
                 try {
                     const { ok, status, text } = await Utils.fetchText(CONFIG.SIRI_ENDPOINT, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain' },
-                        body: this.traffic.buildRequest()
+                        body
                     }, 20000);
+                    if (status === 429) return null;
+                    if (!ok) throw new Error(`HTTP ${status}`);
+                    return text;
+                } finally {
                     this.lastFetchTime = Date.now();
-                    if (status === 429) {
-                        this.traffic.handleError('Trop de requêtes vers l\'API : réessayez dans 30 secondes.');
-                    } else {
-                        if (!ok) throw new Error(`HTTP ${status}`);
-                        this.traffic.handleResponse(text);
-                    }
+                    this.fetchInProgress = false;
+                    if (btn) btn.classList.remove('fetching');
+                }
+            }
+
+            async loadTraffic() {
+                this.trafficPending = false;
+                this.trafficFetching = true;
+                try {
+                    const text = await this.postSiri(this.traffic.buildRequest(), 'Info trafic...');
+                    if (text === null) this.traffic.handleError('Trop de requêtes vers l\'API : réessayez dans 30 secondes.');
+                    else this.traffic.handleResponse(text);
                 } catch (error) {
-                    this.lastFetchTime = Date.now();
                     console.error('Erreur info trafic:', error);
                     this.traffic.handleError('Impossible de charger l\'info trafic. Vérifiez la connexion puis réessayez.');
                 } finally {
                     this.trafficFetching = false;
-                    this.fetchInProgress = false;
-                    if (btn) btn.classList.remove('fetching');
                 }
 
                 // lastFetchTime a changé : à sauvegarder pour respecter le délai après un rechargement
@@ -2056,13 +2076,10 @@
                 this.startCountdown();
             }
 
-            // `force` : réessai manuel après une erreur (ignore le délai de 30 s)
-            async loadAllStopsData(force = false) {
+            // À appeler via runScheduledRequest (créneau de 30 s) ou forceRefresh (réessai après une
+            // erreur) : ce sont eux qui vérifient le délai et qu'aucune requête n'est en cours.
+            async loadAllStopsData() {
                 if (AppState.selectedStops.length === 0) return;
-                if (this.fetchInProgress) return;
-
-                // Respecter le rate limit : 1 requête / 30 s
-                if (!force && Date.now() - this.lastFetchTime < (CONFIG.FETCH_COOLDOWN_S - 1) * 1000) return;
 
                 // Arrêts concernés par cette requête : la sélection peut changer pendant l'attente
                 const requested = [...AppState.selectedStops];
@@ -2075,28 +2092,12 @@
                 }
                 if (quayIds.length === 0) return;
 
-                this.fetchInProgress = true;
-                const btn = document.getElementById('refreshBtn');
-                const label = document.getElementById('refreshLabel');
-                if (btn) { btn.classList.remove('ready'); btn.classList.add('fetching'); btn.disabled = true; }
-                if (label) label.textContent = 'Chargement...';
-                this.refreshDisplays();
-
                 try {
-                    const { ok, status, text } = await Utils.fetchText(CONFIG.SIRI_ENDPOINT, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
-                        body: this.buildSiriRequest(quayIds)
-                    }, 20000);
-
-                    this.lastFetchTime = Date.now();
-
-                    if (status === 429) {
+                    const text = await this.postSiri(this.buildSiriRequest(quayIds), 'Chargement...');
+                    if (text === null) {
                         // Trop de requêtes : on garde le cache et on réessaie au prochain cycle
                         console.warn('SIRI: rate limit, prochain cycle dans 30 s');
                     } else {
-                        if (!ok) throw new Error(`HTTP ${status}`);
-
                         // Regrouper par arrêt (StopPlace ID), trié par heure de départ
                         const byStop = {};
                         for (const dep of this.parseSiriResponse(text)) {
@@ -2119,12 +2120,8 @@
                     }
                 } catch (error) {
                     // Nouvel essai automatique au prochain cycle (le bouton permet de forcer)
-                    this.lastFetchTime = Date.now();
                     this.lastFailed = true;
                     console.error('Erreur SIRI:', error);
-                } finally {
-                    this.fetchInProgress = false;
-                    if (btn) btn.classList.remove('fetching');
                 }
 
                 this.refreshDisplays();
@@ -2136,28 +2133,22 @@
                 const requests = quayIds.map((qid, i) =>
                     `<StopMonitoringRequest version="2.0"><RequestTimestamp>${ts}</RequestTimestamp><MessageIdentifier>Msg-${i}</MessageIdentifier><MonitoringRef>FR_NAOLIB:Quay:${qid}</MonitoringRef></StopMonitoringRequest>`
                 ).join('');
-                return `<?xml version="1.0" encoding="utf-8"?><Siri xmlns="http://www.siri.org.uk/siri" version="2.0"><ServiceRequest><RequestTimestamp>${ts}</RequestTimestamp><RequestorRef>opendata</RequestorRef>${requests}</ServiceRequest></Siri>`;
+                return Utils.siriRequest(ts, requests);
             }
 
             parseSiriResponse(xmlText) {
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(xmlText, 'application/xml');
-                if (doc.getElementsByTagName('parsererror').length > 0) {
-                    throw new Error('Réponse SIRI illisible');
-                }
-                const ns = 'http://www.siri.org.uk/siri';
+                const doc = Utils.parseSiri(xmlText);
                 const departures = [];
 
-                const visits = doc.getElementsByTagNameNS(ns, 'MonitoredStopVisit');
+                const visits = doc.getElementsByTagNameNS(SIRI_NS, 'MonitoredStopVisit');
                 for (const visit of visits) {
-                    const get = (tag) => visit.getElementsByTagNameNS(ns, tag)[0]?.textContent?.trim() || '';
+                    const get = (tag) => visit.getElementsByTagNameNS(SIRI_NS, tag)[0]?.textContent?.trim() || '';
 
                     const monRef = get('MonitoringRef');
                     const quayId = parseInt(monRef.split(':').pop(), 10);
                     const placeId = QUAY_TO_PLACE[quayId];
 
-                    const lineRef = get('LineRef');
-                    const lineNum = lineRef.replace(/^.*:Line:/, '').replace(/:LOC$/, '');
+                    const lineNum = Utils.lineCode(get('LineRef'));
 
                     const destination = get('DestinationDisplay') || get('DestinationName');
                     const vehicleMode = get('VehicleMode');
@@ -2227,7 +2218,7 @@
                 if (this.fetchInProgress || !this.lastFailed) return;
                 // Pas de rafale : au moins MIN_MANUAL_RETRY_MS après la dernière tentative
                 if (Date.now() - this.lastFetchTime < CONFIG.MIN_MANUAL_RETRY_MS) return;
-                this.loadAllStopsData(true);
+                this.loadAllStopsData();
             }
 
             // Redessine tous les arrêts depuis le cache (appelé chaque seconde)
@@ -2678,7 +2669,7 @@
                 if (!this.dialog.open) this.dialog.showModal();
                 // Premier clic : chargement ; ensuite on réaffiche les infos déjà reçues (« Actualiser » pour recharger)
                 if (!this.situations) this.request();
-                this.refreshStatus();
+                else this.refreshStatus();
             }
 
             request() {
@@ -2687,7 +2678,7 @@
             }
 
             setScope(scope) {
-                this.scope = scope === 'all' ? 'all' : 'mine';
+                this.scope = scope;
                 this.dialog.querySelectorAll('.traffic-scope button').forEach(button => {
                     button.setAttribute('aria-pressed', String(button.dataset.scope === this.scope));
                 });
@@ -2697,27 +2688,28 @@
 
             buildRequest() {
                 const ts = new Date().toISOString();
-                return `<?xml version="1.0" encoding="utf-8"?><Siri xmlns="http://www.siri.org.uk/siri" version="2.0"><ServiceRequest><RequestTimestamp>${ts}</RequestTimestamp><RequestorRef>opendata</RequestorRef><SituationExchangeRequest version="2.0"><RequestTimestamp>${ts}</RequestTimestamp><MessageIdentifier>SX-1</MessageIdentifier></SituationExchangeRequest></ServiceRequest></Siri>`;
+                return Utils.siriRequest(ts, `<SituationExchangeRequest version="2.0"><RequestTimestamp>${ts}</RequestTimestamp><MessageIdentifier>SX-1</MessageIdentifier></SituationExchangeRequest>`);
             }
 
+            // La ligne d'état est mise à jour juste après par refreshDisplays (fin de loadTraffic)
             handleResponse(xmlText) {
                 try {
                     this.situations = this.parseSituations(xmlText);
-                    this.fetchedAt = Date.now();
-                    this.error = null;
                 } catch (error) {
                     console.error('Info trafic illisible:', error);
-                    this.error = 'Réponse de l\'API illisible. Réessayez plus tard.';
+                    this.handleError('Réponse de l\'API illisible. Réessayez plus tard.');
+                    return;
                 }
+                this.fetchedAt = Date.now();
+                this.error = null;
+                if (!this.dialog?.open) return;   // fermée pendant la requête : open() redessinera
                 this.render();
-                this.refreshStatus();
-                this.announce(this.error || `Info trafic chargée : ${this.countsLabel()}.`);
+                this.announce(`Info trafic chargée : ${this.countsLabel()}.`);
             }
 
+            // Les infos déjà affichées restent en place
             handleError(message) {
                 this.error = message;
-                this.render();
-                this.refreshStatus();
                 this.announce(message);
             }
 
@@ -2728,18 +2720,16 @@
             // ---------- Lecture de la réponse SIRI ----------
 
             parseSituations(xmlText) {
-                const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-                if (doc.getElementsByTagName('parsererror').length > 0) throw new Error('XML illisible');
-                const ns = 'http://www.siri.org.uk/siri';
-                if (doc.getElementsByTagNameNS(ns, 'SituationExchangeDelivery').length === 0) {
+                const doc = Utils.parseSiri(xmlText);
+                if (doc.getElementsByTagNameNS(SIRI_NS, 'SituationExchangeDelivery').length === 0) {
                     throw new Error('Réponse sans SituationExchangeDelivery');
                 }
                 const children = (el, name) => el ? Array.from(el.children).filter(c => c.localName === name) : [];
                 const childText = (el, name) => children(el, name)[0]?.textContent.trim() || '';
-                const all = (el, name) => el ? Array.from(el.getElementsByTagNameNS(ns, name)) : [];
+                const all = (el, name) => el ? Array.from(el.getElementsByTagNameNS(SIRI_NS, name)) : [];
 
                 const situations = [];
-                for (const el of doc.getElementsByTagNameNS(ns, 'PtSituationElement')) {
+                for (const el of doc.getElementsByTagNameNS(SIRI_NS, 'PtSituationElement')) {
                     if (childText(el, 'Progress') === 'closed') continue;
 
                     // Périodes de validité : une borne absente est ouverte
@@ -2753,7 +2743,7 @@
                     // Lignes (même format que StopMonitoring : FR_NAOLIB:Line:<code>:LOC) et arrêts touchés
                     const affects = children(el, 'Affects')[0];
                     const lines = [...new Set(all(affects, 'LineRef')
-                        .map(e => e.textContent.trim().replace(/^.*:Line:/, '').replace(/:LOC$/, ''))
+                        .map(e => Utils.lineCode(e.textContent))
                         .filter(Boolean))];
                     const places = new Set();
                     for (const e of all(affects, 'StopPointRef')) {
@@ -2778,7 +2768,6 @@
                     const sameAsTitle = detail.text.replace(/\s+/g, ' ').trim() === title;
 
                     situations.push({
-                        id: childText(el, 'SituationNumber'),
                         title,
                         detailHtml: sameAsTitle ? '' : detail.html,
                         lines,
@@ -2848,11 +2837,36 @@
                 return 'Sans date de fin';
             }
 
+            scopeLabel() {
+                return this.scope === 'mine' ? 'sur vos lignes' : 'sur le réseau';
+            }
+
             countsLabel() {
                 const { current, upcoming } = this.counts;
-                const where = this.scope === 'mine' ? 'sur vos lignes' : 'sur le réseau';
-                if (current + upcoming === 0) return `aucune perturbation ${where}`;
-                return `${current} en cours, ${upcoming} à venir ${where}`;
+                if (current + upcoming === 0) return `aucune perturbation ${this.scopeLabel()}`;
+                return `${current} en cours, ${upcoming} à venir ${this.scopeLabel()}`;
+            }
+
+            // Rang, nom de tri et titre HTML d'un groupe. Clés : code de ligne ; '@<lieu>' pour une perturbation
+            // sans ligne qui cite un arrêt ; '' si elle ne cite ni ligne ni arrêt connu.
+            describeGroup(key) {
+                if (key === '') {
+                    return { rank: 0, name: '', heading: '<i class="fas fa-circle-info" aria-hidden="true"></i> <span>Autres perturbations</span>' };
+                }
+                if (key.startsWith('@')) {
+                    const code = key.slice(1);
+                    return {
+                        rank: 1,
+                        name: stopInfo(code).name,
+                        heading: `<i class="fas fa-bus" aria-hidden="true"></i> <span class="line-name">Arrêt ${Utils.escapeHtml(stopLabel(code))}</span>`
+                    };
+                }
+                const lineName = LINE_DATA[key]?.n;
+                return {
+                    rank: 2,
+                    name: key,
+                    heading: `${Utils.lineBadge(key)}${lineName ? ` <span class="line-name">${Utils.escapeHtml(lineName)}</span>` : ''}`
+                };
             }
 
             render() {
@@ -2870,10 +2884,7 @@
                 }
 
                 const now = Date.now();
-                // Groupes : code de ligne ; '@<lieu>' pour une perturbation sans ligne qui cite un arrêt ;
-                // '' si elle ne cite ni ligne ni arrêt connu
-                const groups = new Map();
-                const shown = new Map();    // id -> état, pour compter chaque perturbation une fois
+                const groups = new Map();   // clé (voir describeGroup) -> perturbations
                 for (const situation of this.situations) {
                     const timing = this.timing(situation, now);
                     if (!timing) continue;   // terminée, même si l'API la publie encore
@@ -2893,37 +2904,25 @@
                         if (!groups.has(key)) groups.set(key, []);
                         groups.get(key).push({ situation, ...timing });
                     }
-                    shown.set(situation, timing.state);
+                    this.counts[timing.state]++;
                 }
-                for (const state of shown.values()) this.counts[state]++;
 
                 // Ordre : sans ligne ni arrêt, puis arrêts (par nom), puis lignes (ordre du réseau)
-                const rank = (key) => (key === '' ? 0 : key.startsWith('@') ? 1 : 2);
-                const stopName = (key) => stopInfo(key.slice(1)).name;
-                const keys = [...groups.keys()].sort((a, b) => rank(a) - rank(b) ||
-                    (rank(a) === 1 ? Utils.compareNatural(stopName(a), stopName(b)) : rank(a) === 2 ? Utils.compareLines(a, b) : 0));
-                let html = keys.map(key => {
-                    const items = groups.get(key).sort((a, b) =>
+                const sections = [...groups].map(([key, items]) => ({ ...this.describeGroup(key), items }));
+                sections.sort((a, b) => a.rank - b.rank ||
+                    (a.rank === 2 ? Utils.compareLines(a.name, b.name) : Utils.compareNatural(a.name, b.name)));
+                let html = sections.map(({ heading, items }) => {
+                    items.sort((a, b) =>
                         (a.state === b.state ? 0 : a.state === 'current' ? -1 : 1) || a.period.start - b.period.start);
-                    let heading;
-                    if (key === '') {
-                        heading = '<i class="fas fa-circle-info" aria-hidden="true"></i> <span>Autres perturbations</span>';
-                    } else if (key.startsWith('@')) {
-                        const { name, duplicate } = stopInfo(key.slice(1));
-                        heading = `<i class="fas fa-bus" aria-hidden="true"></i> <span class="line-name">Arrêt ${Utils.escapeHtml(duplicate ? `${name} (n° ${key.slice(1)})` : name)}</span>`;
-                    } else {
-                        const name = LINE_DATA[key]?.n;
-                        heading = `${Utils.lineBadge(key)}${name ? ` <span class="line-name">${Utils.escapeHtml(name)}</span>` : ''}`;
-                    }
                     return `<section class="traffic-group"><h3>${heading}</h3><ul class="traffic-list">${items.map(item => this.renderItem(item)).join('')}</ul></section>`;
                 }).join('');
 
-                if (keys.length === 0) {
-                    html = `<p class="traffic-empty">Aucune perturbation en cours ou à venir ${mine ? 'sur vos lignes' : 'sur le réseau'}.</p>`;
+                if (sections.length === 0) {
+                    html = `<p class="traffic-empty">Aucune perturbation en cours ou à venir ${this.scopeLabel()}.</p>`;
                 }
                 if (mine) {
                     const calm = [...ctx.lines].filter(line => !groups.has(line)).sort(Utils.compareLines);
-                    if (calm.length > 0 && keys.length > 0) {
+                    if (calm.length > 0 && sections.length > 0) {
                         html += `<p class="traffic-calm">Aucune perturbation signalée sur : ${calm.map(line => Utils.lineBadge(line, 'is-small')).join(' ')}</p>`;
                     }
                 }

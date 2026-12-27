@@ -14,11 +14,14 @@
 
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
+const PAGE = path.join(ROOT, 'MES_ARRETS_NANTES.html');
+// Clé lue dans la page : elle change avec la forme des données sauvegardées
+const STORAGE_KEY = /STORAGE_KEY: '([^']+)'/.exec(fs.readFileSync(PAGE, 'utf8'))[1];
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs', 'apercu.png'));
 const WIDTH = 1200;
 const SCALE = 1.6;
@@ -56,18 +59,6 @@ function stopMonitoringResponse() {
         `<StopMonitoringDelivery version="2.0">${visits}</StopMonitoringDelivery></ServiceDelivery></Siri>`;
 }
 
-// Petit serveur local pour les fichiers du dépôt (la page charge stops.js, lines.js et vendor/)
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const server = http.createServer((req, res) => {
-    const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
-    if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-        res.writeHead(404);
-        return res.end();
-    }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
-});
-
 // Recompression sans perte, si python3 et Pillow sont disponibles
 function optimize(file) {
     const script = 'import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).convert("RGB").save(sys.argv[1], optimize=True)';
@@ -80,7 +71,6 @@ function optimize(file) {
 }
 
 (async () => {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch();
     try {
         const context = await browser.newContext({
@@ -92,13 +82,13 @@ function optimize(file) {
 
         // Requête de passages à 08:15:19,5 : à 08:15:25, le décompte affiche 25 s
         await page.clock.install({ time: SHOT - 5500 });
-        await page.addInitScript((stops) => {
-            localStorage.setItem('nantes-dashboard-config-v2', JSON.stringify({ selectedStops: stops, filters: {} }));
-        }, STOPS);
+        await page.addInitScript(({ key, stops }) => {
+            localStorage.setItem(key, JSON.stringify({ selectedStops: stops, filters: {} }));
+        }, { key: STORAGE_KEY, stops: STOPS });
         await page.route('https://api.okina.fr/**', route =>
             route.fulfill({ status: 200, contentType: 'text/plain', body: stopMonitoringResponse() }));
 
-        await page.goto(`http://127.0.0.1:${server.address().port}/MES_ARRETS_NANTES.html`);
+        await page.goto(pathToFileURL(PAGE).href);
         await page.waitForSelector('.data-table');
         await page.evaluate(() => document.fonts.ready);
         await page.clock.pauseAt(SHOT);
@@ -106,7 +96,7 @@ function optimize(file) {
         await page.waitForTimeout(800);   // fin des animations d'apparition des cartes
 
         // Fenêtre à la hauteur du contenu : le fond (background-attachment: fixed) couvre toute la capture
-        const height = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
         await page.setViewportSize({ width: WIDTH, height });
         await page.waitForTimeout(300);
 
@@ -128,7 +118,6 @@ function optimize(file) {
             (optimized ? ' (recompressé sans perte)' : ' (non recompressé : python3 + Pillow introuvables)'));
     } finally {
         await browser.close();
-        server.close();
     }
 })().catch(error => {
     console.error(`Erreur : ${error.message}`);
