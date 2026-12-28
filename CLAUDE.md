@@ -25,7 +25,7 @@ Pas de build, pas de gestionnaire de paquets, pas de tests, pas de linter.
 ## Règles à respecter
 
 - **API Okina : 1 seul POST SIRI toutes les 30 s pour tous les arrêts réunis** (`CONFIG.FETCH_COOLDOWN_S`). Ne jamais ajouter de requête par arrêt, de second timer de polling, ni de requête quand l'onglet est masqué. L'info trafic (Situation Exchange) ne peut pas être combinée aux passages dans un même POST : elle **prend un créneau** à la place des passages, toutes les 10 min (`isTrafficDue`) ou au clic (`requestTraffic`), toujours via `runScheduledRequest`.
-- Aucun CDN ni service tiers : polices et icônes sont dans `vendor/` (Font Awesome style solid uniquement). La page ne doit contacter que `api.okina.fr`.
+- Aucun CDN ni service tiers : polices et icônes sont dans `vendor/` (Font Awesome style solid uniquement). La page ne doit contacter que `api.okina.fr` ; la CSP (`<meta>` du `<head>`) l'impose, y compris en développement.
 - Rendu par chaînes `innerHTML` : tout texte dynamique passe par `Utils.escapeHtml`. Le HTML des descriptions d'info trafic passe par `TrafficManager.cleanHtml` (liste blanche).
 - Toute modification de `AppState.selectedStops` ou `AppState.filters` est suivie de `StorageManager.save()`. Si la forme des données sauvegardées change, incrémenter `CONFIG.STORAGE_KEY` (actuellement `nantes-dashboard-config-v2`).
 - Le masquage des destinations d'une ligne masquée est centralisé dans `getFilterContext()` ; passer par lui plutôt que de recalculer.

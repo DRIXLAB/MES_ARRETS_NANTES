@@ -2,6 +2,9 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <!-- Seul api.okina.fr peut être contacté. 'unsafe-inline' : script et styles sont dans cette page ;
+         file: : ouverture directe du fichier, sans serveur -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data:; connect-src https://api.okina.fr; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Dashboard temps réel des transports à Nantes - Configuration personnalisable">
     <title>Dashboard Transport - Nantes</title>
@@ -1437,9 +1440,10 @@
         const LINE_DATA = typeof LINE_INFO !== 'undefined' ? LINE_INFO : {};
         const STOP_LINE_DATA = typeof STOP_LINES !== 'undefined' ? STOP_LINES : {};
 
-        // Tables de lookup construites au démarrage
-        const STOP_MAP = {};       // { placeId: { name, quays } }
-        const QUAY_TO_PLACE = {};  // { quayId: placeId }
+        // Tables de lookup construites au démarrage ; sans prototype, pour qu'un code comme « __proto__ »
+        // lu dans le stockage du navigateur ne soit pas pris pour un arrêt connu
+        const STOP_MAP = Object.create(null);       // { placeId: { name, quays } }
+        const QUAY_TO_PLACE = Object.create(null);  // { quayId: placeId }
         const NAME_COUNT = new Map();  // nom d'arrêt -> nombre de lieux portant ce nom
         for (const [name, placeId, quays] of STOP_LIST) {
             STOP_MAP[placeId] = { name, quays };
@@ -2323,8 +2327,9 @@
                 const filters = AppState.filters[stopCode] || { hiddenLines: [], hiddenDestinations: [] };
                 const lines = new Set();
                 const destinations = new Set();
-                const lineToDestinations = {};
-                const destToLines = {};
+                // Clés venant de l'API : sans prototype, un nom comme « constructor » reste une clé ordinaire
+                const lineToDestinations = Object.create(null);
+                const destToLines = Object.create(null);
 
                 for (const bus of data) {
                     if (!bus) continue;
